@@ -59,7 +59,7 @@ const snapshot = {
     enforce: true,
     escalateAfter: 1,
     subagents: 'inherit',
-    distinguishProcess: true,
+    processLook: 'ruled',
   },
   base: null,
   user: null,
@@ -434,6 +434,27 @@ for (const decl of [
   assert.ok(processCss.includes(decl), `process style must declare ${decl}`)
 }
 assert.equal((processCss.match(/!important/g) ?? []).length, 7, 'every declaration must win over the chat skin')
+
+// Each look is a complete rule set of its own, and `plain` draws nothing.
+const lookSelectors = '[data-turn-process-member="true"]'
+for (const look of ['ruled', 'dim', 'boxed', 'italic']) {
+  const css = moduleExports.__processStyleCss(look)
+  assert.ok(css.includes(lookSelectors), `look ${look} must target the process marker`)
+  assert.ok(css.includes('!important'), `look ${look} must win over the chat skin`)
+}
+assert.equal(moduleExports.__processStyleCss('plain'), '', 'the plain look must not emit any rule')
+assert.ok(
+  moduleExports.__processStyleCss('boxed').includes('border-radius: 10px'),
+  'the boxed look must round all four corners',
+)
+assert.ok(
+  moduleExports.__processStyleCss('italic').includes('font-style: italic'),
+  'the italic look must slant the text',
+)
+assert.ok(
+  !moduleExports.__processStyleCss('dim').includes('border-left'),
+  'the dim look must not draw the left rule',
+)
 
 const pageResetButtons = findNodes(
   container,
