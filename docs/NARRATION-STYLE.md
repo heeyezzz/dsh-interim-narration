@@ -91,6 +91,49 @@ distinguishProcess: z.boolean().default(true).volatile(),
 - `CHANGELOG.md` 顶部加条目（1.2.0，minor：新增配置项，旧用法不受影响）；
 - `package.json` 版本号 → `1.2.0`，同步 `lib/core.js` 的 `VERSION` 与 `lib/client.js` 的 `PLUGIN_VERSION`。
 
+## 四.六、流式期间的误染色（v1.2.1 修复）
+
+### 现象
+
+agent 输出正文时，那段正文会短暂显示成过程叙述样式（竖线、浅底、小字），正文输出完毕后自动恢复。
+
+### 根因（源码 + 实测）
+
+宿主靠 `answerAnchorSeq` 判断过程区范围，而该值只在最终答案落定后生成：
+
+- `turn-process.ts` 的 `isFinalAssistant()` 要求 `finalNode !== undefined`
+- `assistant.ts` 的 `finalNode()` 由完整的 `assistant/message` 事件生成，流式中恒为 `undefined`
+- 于是 `answerAnchorSeq` 为 `null`，`ChatNodeSeat.tsx` 里 `liveProcess` 恒真，整轮所有行都被标为 `data-turn-process-member="true"`
+
+实测：同一节点、文本完全相同，`member` 属性在落定瞬间从 `true` 翻成 `null`。
+
+这是宿主的既有设计（整轮结束前过程面板需强制展开），不是 bug。
+
+### 修复
+
+样式不再直接选宿主的 `data-turn-process-member`，改为选插件自己的标记 `data-interim-narration-note="1"`，标记由 `syncNarrationMarks()` 决定：
+
+一行算过程叙述，须同时满足「宿主标为过程成员」和「它不可能再变成本轮回答」。后者的两种情形：
+
+1. 本轮已有答案行（宿主已落定）；
+2. 该行后面还有别的 response 行——回答永远是最后一行。
+
+流式中最后一行的身份未定，因此不打标记，答案从此不会闪成过程样式；而前面的过程叙述在后一条出现时立即染色，无需等整轮结束。
+
+### 标记的持续维护
+
+`observeNarrationMarks()` 用 MutationObserver 监听，`requestAnimationFrame` 合并高频回调（流式每秒变动几十次，每帧最多重算一次）。`attributeFilter` 只含宿主的三个属性，不含插件自己的标记属性，因此写入标记不会触发自身回调。
+
+### 已实测排除的方案
+
+| 方案 | 实测结果 |
+| --- | --- |
+| `[data-streaming]` 守卫 | 密集采样覆盖完整流式过程，该属性一次未出现 |
+| `data-bt-message-id` 缺失守卫 | 历史过程叙述行也带该属性，无法区分 |
+| CSS `:has(~ 后续答案行)` | 共同父级含 12 个轮次，跨轮误匹配 |
+| `[data-turn-process]` 按钮 | 当前皮肤不渲染，数量为 0 |
+| `.bt-astack` 单轮容器 | 每行独立一个，不构成同轮分组 |
+
 ## 五、验收标准
 
 1. `npm test` 三套测试全绿。

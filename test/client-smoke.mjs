@@ -426,13 +426,17 @@ assert.equal(subagentSelects[0].props.value, 'inherit', 'subagents default to in
 
 const processCss = moduleExports.__processStyleCss()
 for (const decl of [
-  'data-turn-process-member="true"',
+  'data-interim-narration-note="1"',
   'border-left: 2px solid',
   'border-radius: 0 6px 6px 0',
   'font-size: calc(var(--dsh-content-font-size, 14px) * 0.96)',
 ]) {
   assert.ok(processCss.includes(decl), `process style must declare ${decl}`)
 }
+assert.ok(
+  !processCss.includes('data-turn-process-member'),
+  'the sheet must select the plugin mark, not the host marker that is wrong while streaming',
+)
 assert.equal((processCss.match(/!important/g) ?? []).length, 7, 'every declaration must win over the chat skin')
 
 const pageResetButtons = findNodes(
