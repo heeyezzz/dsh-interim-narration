@@ -59,6 +59,7 @@ const snapshot = {
     enforce: true,
     escalateAfter: 1,
     subagents: 'inherit',
+    distinguishProcess: true,
   },
   base: null,
   user: null,
@@ -413,7 +414,7 @@ const resetAllButton = findNodes(
 assert.ok(resetAllButton, 'reset-all button must exist')
 await resetAllButton.props.onClick()
 assert.ok(
-  calls.some(([k, ops]) => k === 'mutate' && Array.isArray(ops) && ops.length === 14 && ops.every((op) => op.op === 'unset')),
+  calls.some(([k, ops]) => k === 'mutate' && Array.isArray(ops) && ops.length === 15 && ops.every((op) => op.op === 'unset')),
   'reset-all must unset all editable fields at once',
 )
 const subagentSelects = findNodes(
@@ -422,6 +423,17 @@ const subagentSelects = findNodes(
 )
 assert.ok(subagentSelects.length >= 1, 'the subagent setting must render as a select')
 assert.equal(subagentSelects[0].props.value, 'inherit', 'subagents default to inherit')
+
+const processCss = moduleExports.__processStyleCss()
+for (const decl of [
+  'data-turn-process-member="true"',
+  'border-left: 2px solid',
+  'border-radius: 0 6px 6px 0',
+  'font-size: calc(var(--dsh-content-font-size, 14px) * 0.96)',
+]) {
+  assert.ok(processCss.includes(decl), `process style must declare ${decl}`)
+}
+assert.equal((processCss.match(/!important/g) ?? []).length, 7, 'every declaration must win over the chat skin')
 
 const pageResetButtons = findNodes(
   container,

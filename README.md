@@ -66,6 +66,7 @@ dsh plugin --profile desktop add link:C:/path/to/dsh-interim-narration
 | `enforce` | 开 | 某一步只调工具没说话，下一条提示会加压 |
 | `escalateAfter` | 1 | 连续静默几步开始加压，1 最积极 |
 | `subagents` | 继承 | 子代理会话是否也叙述；选「跳过」只让主代理叙述 |
+| `distinguishProcess` | 开 | 给过程叙述加竖线、浅底和小一号字，便于分清最终回答从哪开始 |
 
 `order`、`text`、`extra`、`logFile` 属于安装期参数，改它们要编辑 profile 里的 `cordis.patch.yml`。
 
