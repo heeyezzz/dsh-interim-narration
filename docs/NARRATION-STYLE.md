@@ -134,6 +134,46 @@ agent 输出正文时，那段正文会短暂显示成过程叙述样式（竖�
 | `[data-turn-process]` 按钮 | 当前皮肤不渲染，数量为 0 |
 | `.bt-astack` 单轮容器 | 每行独立一个，不构成同轮分组 |
 
+## 四.七、选择器改为经典界面的稳定锚点（v1.2.2）
+
+### 此前的错误
+
+v1.2.0 / v1.2.1 的样式选择器写的是 `.bt-bubble`，那是 **DS Bot 皮肤的类名**，在 DSH 经典界面里数量为 0，所以那两版在经典界面完全不生效。之前的验证全部在 DS Bot 会话里做，因此没有暴露。
+
+### 经典界面的真实结构
+
+一行 assistant 文本的 DOM 路径：
+
+```
+div.tnXGgG_flowItem                      ← 带 data-chat-turn / data-turn-process-member 等
+  div
+    div.XNZzAa_root
+      div.XNZzAa_body
+        div._markdown_13jw0_5            ← 带 data-text-interaction-source
+          p
+```
+
+两类类名都不可用作选择器：
+
+- `XNZzAa_*`、`_markdown_13jw0_5` 是 CSS Module 哈希，DSH 重新构建就会变；
+- `.bt-bubble` 属于第三方皮肤，经典界面没有。
+
+`data-message-bubble` 只出现在用户消息气泡上，agent 行覆盖率为 0。
+
+### 现在使用的锚点
+
+`[data-text-interaction-source]` —— DSH 自己的语义属性，实测覆盖 24/24 过程叙述行、9/10 答案行。样式规则：
+
+```css
+[data-interim-narration-note="1"] [data-text-interaction-source] { ... }
+```
+
+### 经典界面的折叠行为
+
+经典界面默认把过程叙述折叠进「已完成，用时 N 秒 / 完成了分析」这类折叠头下面。实测数据：第 34 轮共 5 个 response 行，折叠状态下可见 1 行（最终答案），展开后 5 行全部可见且样式正常。
+
+折叠只是视觉隐藏，行仍在 DOM 中并被正确标记（第 34 轮 5 行中 4 个过程行均带标记）。因此标记逻辑不受折叠影响。
+
 ## 五、验收标准
 
 1. `npm test` 三套测试全绿。

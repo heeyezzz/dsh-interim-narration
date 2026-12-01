@@ -427,6 +427,7 @@ assert.equal(subagentSelects[0].props.value, 'inherit', 'subagents default to in
 const processCss = moduleExports.__processStyleCss()
 for (const decl of [
   'data-interim-narration-note="1"',
+  '[data-text-interaction-source]',
   'border-left: 2px solid',
   'border-radius: 0 6px 6px 0',
   'font-size: calc(var(--dsh-content-font-size, 14px) * 0.96)',
@@ -436,6 +437,10 @@ for (const decl of [
 assert.ok(
   !processCss.includes('data-turn-process-member'),
   'the sheet must select the plugin mark, not the host marker that is wrong while streaming',
+)
+assert.ok(
+  !processCss.includes('bt-bubble') && !processCss.includes('_markdown_'),
+  'the sheet must not select a skin class or a CSS-module hash that changes on rebuild',
 )
 assert.equal((processCss.match(/!important/g) ?? []).length, 7, 'every declaration must win over the chat skin')
 
